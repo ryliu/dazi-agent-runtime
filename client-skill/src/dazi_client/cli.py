@@ -25,6 +25,7 @@ from dazi_shared.policy import DisclosurePolicy, PolicyDecisionInput
 
 from dazi_client.audit.logger import AuditLogger
 from dazi_client.connections.manager import ConnectionManager
+from dazi_client.config import config
 from dazi_client.http.api_client import ApiClient
 from dazi_client.identity.manager import IdentityManager
 from dazi_client.inbox.manager import InboxManager
@@ -607,7 +608,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     remote = argparse.ArgumentParser(add_help=False)
     remote.add_argument("--state-root", help="Workspace-relative DAZI state root")
-    remote.add_argument("--api-base-url", required=True)
+    remote.add_argument(
+        "--api-base-url",
+        default=config.api_base_url,
+        help="DAZI backend base URL. Defaults to DAZI_API_BASE_URL or the client default.",
+    )
     remote.add_argument("--passphrase", required=True)
 
     init_parser = subparsers.add_parser("init-identity", parents=[common])

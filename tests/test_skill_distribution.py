@@ -35,12 +35,19 @@ class SkillDistributionTests(unittest.TestCase):
         config_path = ROOT / "skills" / "dazi-agent-runtime" / "runtime-config.json"
         try:
             config_path.write_text(
-                json.dumps({"package_spec": "https://example.com/dazi.whl"}, indent=2),
+                json.dumps(
+                    {
+                        "package_spec": "https://example.com/dazi.whl",
+                        "api_base_url": "https://api.dazi.ai",
+                    },
+                    indent=2,
+                ),
                 encoding="utf-8",
             )
             package_spec, editable = module.resolve_package_spec()
             self.assertEqual(package_spec, "https://example.com/dazi.whl")
             self.assertFalse(editable)
+            self.assertEqual(module.resolve_api_base_url(), "https://api.dazi.ai")
         finally:
             if config_path.exists():
                 config_path.unlink()
@@ -65,11 +72,13 @@ class SkillDistributionTests(unittest.TestCase):
                     runtime_home / ".venv",
                     runtime_home / ".venv" / "bin" / "dazi-cli",
                     "dazi",
+                    api_base_url="https://api.dazi.ai",
                     skill_version="0.1.0",
                     bundle_revision="abc123",
                 )
                 self.assertTrue(registry_path.exists())
                 self.assertEqual(payload["package_spec"], "dazi")
+                self.assertEqual(payload["api_base_url"], "https://api.dazi.ai")
                 self.assertEqual(payload["skill_version"], "0.1.0")
                 self.assertEqual(payload["bundle_revision"], "abc123")
             finally:
@@ -85,16 +94,28 @@ class SkillDistributionTests(unittest.TestCase):
     def test_build_bundle_writes_manifest(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             subprocess.run(
-                [sys.executable, str(BUILD_SCRIPT), "--output-dir", tmpdir],
+                [
+                    sys.executable,
+                    str(BUILD_SCRIPT),
+                    "--output-dir",
+                    tmpdir,
+                    "--api-base-url",
+                    "https://api.dazi.ai",
+                ],
                 cwd=ROOT,
                 check=True,
                 capture_output=True,
                 text=True,
             )
             manifest_path = Path(tmpdir) / "dazi-agent-runtime" / "bundle-manifest.json"
+            config_path = Path(tmpdir) / "dazi-agent-runtime" / "runtime-config.json"
             self.assertTrue(manifest_path.exists())
+            self.assertTrue(config_path.exists())
             payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            runtime_config = json.loads(config_path.read_text(encoding="utf-8"))
             self.assertEqual(payload["skill_version"], "0.1.0")
+            self.assertEqual(payload["api_base_url"], "https://api.dazi.ai")
+            self.assertEqual(runtime_config["api_base_url"], "https://api.dazi.ai")
             self.assertTrue(payload["bundle_revision"])
 
     def test_skill_wrapper_detects_newer_bundle(self) -> None:
@@ -181,6 +202,41 @@ class SkillDistributionTests(unittest.TestCase):
                 module.os.environ.pop("LANG", None)
             else:
                 module.os.environ["LANG"] = original_lang
+
+    def test_skill_wrapper_uses_registry_or_bundle_default_api(self) -> None:
+        module = load_wrapper_module()
+        config_path = ROOT / "skills" / "dazi-agent-runtime" / "runtime-config.json"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            registry_path = Path(tmpdir) / "runtime.json"
+            original_registry = module.os.environ.get("DAZI_RUNTIME_REGISTRY")
+            original_api = module.os.environ.get("DAZI_API_BASE_URL")
+            try:
+                module.os.environ["DAZI_RUNTIME_REGISTRY"] = str(registry_path)
+                module.os.environ.pop("DAZI_API_BASE_URL", None)
+                config_path.write_text(
+                    json.dumps({"api_base_url": "https://api.dazi.ai"}, indent=2),
+                    encoding="utf-8",
+                )
+                self.assertEqual(module._configured_api_base_url(), "https://api.dazi.ai")
+
+                registry_path.write_text(
+                    json.dumps({"api_base_url": "https://api-registry.dazi.ai"}, indent=2),
+                    encoding="utf-8",
+                )
+                self.assertEqual(module._configured_api_base_url(), "https://api-registry.dazi.ai")
+                runtime_env = module._runtime_environment()
+                self.assertEqual(runtime_env["DAZI_API_BASE_URL"], "https://api-registry.dazi.ai")
+            finally:
+                if config_path.exists():
+                    config_path.unlink()
+                if original_registry is None:
+                    module.os.environ.pop("DAZI_RUNTIME_REGISTRY", None)
+                else:
+                    module.os.environ["DAZI_RUNTIME_REGISTRY"] = original_registry
+                if original_api is None:
+                    module.os.environ.pop("DAZI_API_BASE_URL", None)
+                else:
+                    module.os.environ["DAZI_API_BASE_URL"] = original_api
 
 
 if __name__ == "__main__":

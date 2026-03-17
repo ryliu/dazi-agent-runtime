@@ -34,6 +34,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", default="./dist/skill-bundles")
     parser.add_argument("--package-spec")
+    parser.add_argument("--api-base-url")
     parser.add_argument("--skill-version", default=project_version())
     return parser.parse_args()
 
@@ -57,14 +58,20 @@ def main() -> int:
     for path in bundle_dir.rglob("*"):
         if path.is_file() and path.name == ".DS_Store":
             path.unlink()
+    runtime_config: dict[str, str] = {}
     if args.package_spec:
+        runtime_config["package_spec"] = args.package_spec
+    if args.api_base_url:
+        runtime_config["api_base_url"] = args.api_base_url
+    if runtime_config:
         (bundle_dir / "runtime-config.json").write_text(
-            json.dumps({"package_spec": args.package_spec}, indent=2),
+            json.dumps(runtime_config, indent=2),
             encoding="utf-8",
         )
     bundle_manifest = {
         "skill_version": args.skill_version,
         "package_spec": args.package_spec,
+        "api_base_url": args.api_base_url,
     }
     bundle_manifest["bundle_revision"] = compute_bundle_revision(bundle_dir)
     (bundle_dir / "bundle-manifest.json").write_text(
@@ -83,6 +90,7 @@ def main() -> int:
                 "bundle_dir": str(bundle_dir),
                 "zip_path": str(zip_path),
                 "package_spec": args.package_spec,
+                "api_base_url": args.api_base_url,
                 "skill_version": args.skill_version,
                 "bundle_revision": bundle_manifest["bundle_revision"],
             },

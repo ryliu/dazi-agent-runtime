@@ -102,13 +102,12 @@ class SkillRuntimeTests(unittest.TestCase):
                 "list-intents",
                 "--state-root",
                 "./runtime/alice/.agent-memory/dazi",
-                "--api-base-url",
-                "http://127.0.0.1:8000",
                 "--passphrase",
                 "demo-passphrase",
             ]
         )
         self.assertEqual(list_args.command, "list-intents")
+        self.assertEqual(list_args.api_base_url, "http://localhost:8000")
 
         pause_args = parser.parse_args(
             [

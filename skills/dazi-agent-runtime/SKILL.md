@@ -68,6 +68,7 @@ Do not use this skill for generic coding tasks, generic life advice, standalone 
 ## First-run rule
 
 1. Make sure a DAZI backend is reachable.
+   Portable release bundles may already preconfigure the official production API.
 2. If the local runtime is not installed yet, run:
 
 ```bash
@@ -85,6 +86,9 @@ Use this wrapper by default:
 ```bash
 python skills/dazi-agent-runtime/scripts/dazi_skill.py <command> ...
 ```
+
+Remote commands use the configured `DAZI_API_BASE_URL` by default when available.
+You can still override it per call with `--api-base-url`.
 
 Main commands:
 

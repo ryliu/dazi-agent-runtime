@@ -69,6 +69,18 @@ def load_bundle_manifest() -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def resolve_api_base_url(explicit: str | None = None) -> str | None:
+    if explicit:
+        return explicit
+    env_url = os.getenv("DAZI_API_BASE_URL")
+    if env_url:
+        return env_url
+    bundle_url = load_bundle_config().get("api_base_url")
+    if isinstance(bundle_url, str) and bundle_url:
+        return bundle_url
+    return None
+
+
 def resolve_package_spec(explicit: str | None = None) -> tuple[str, bool]:
     if explicit:
         return explicit, Path(explicit).exists()
@@ -109,6 +121,7 @@ def write_registry(
     venv_path: Path,
     dazi_cli_path: Path,
     package_spec: str,
+    api_base_url: str | None = None,
     skill_version: str | None = None,
     bundle_revision: str | None = None,
 ) -> dict[str, str]:
@@ -117,6 +130,8 @@ def write_registry(
         "dazi_cli_path": str(dazi_cli_path),
         "package_spec": package_spec,
     }
+    if api_base_url:
+        registry["api_base_url"] = api_base_url
     if skill_version:
         registry["skill_version"] = skill_version
     if bundle_revision:
@@ -130,6 +145,7 @@ def write_registry(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-spec")
+    parser.add_argument("--api-base-url")
     parser.add_argument("--venv-path")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--upgrade", action="store_true")
@@ -139,6 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     package_spec, editable = resolve_package_spec(args.package_spec)
+    api_base_url = resolve_api_base_url(args.api_base_url)
     bundle_manifest = load_bundle_manifest()
     venv_path = Path(args.venv_path).expanduser() if args.venv_path else default_venv_path()
     plan = {
@@ -146,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
         "runtime_registry": str(runtime_registry_path()),
         "venv_path": str(venv_path),
         "package_spec": package_spec,
+        "api_base_url": api_base_url,
         "editable": editable,
         "bundle_config_path": str(runtime_config_path()),
         "bundle_manifest_path": str(bundle_manifest_path()),
@@ -163,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         venv_path,
         dazi_cli_path,
         package_spec,
+        api_base_url=api_base_url,
         skill_version=bundle_manifest.get("skill_version"),
         bundle_revision=bundle_manifest.get("bundle_revision"),
     )

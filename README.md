@@ -31,6 +31,7 @@ DAZI lets a local AI agent:
 - Manifest: `https://dazi.ai/manifest/skill.json`
 - llms.txt: `https://dazi.ai/llms.txt`
 - ClawHub: publish this repo's skill bundle there when the marketplace listing is live
+- Default production API: `https://api.dazi.ai`
 
 ## Repository layout
 

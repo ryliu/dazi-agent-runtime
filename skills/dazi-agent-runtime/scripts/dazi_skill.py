@@ -23,6 +23,10 @@ def _bundle_manifest_path() -> Path:
     return Path(__file__).resolve().parents[1] / "bundle-manifest.json"
 
 
+def _runtime_config_path() -> Path:
+    return Path(__file__).resolve().parents[1] / "runtime-config.json"
+
+
 def _repo_root() -> Path | None:
     for candidate in Path(__file__).resolve().parents:
         if (candidate / "pyproject.toml").exists() and (
@@ -67,6 +71,10 @@ def _load_json(path: Path) -> dict[str, object]:
 
 def _load_bundle_manifest() -> dict[str, object]:
     return _load_json(_bundle_manifest_path())
+
+
+def _load_runtime_config() -> dict[str, object]:
+    return _load_json(_runtime_config_path())
 
 
 def _load_runtime_registry() -> dict[str, object]:
@@ -240,6 +248,25 @@ def _run_update_installer(bundle_manifest: dict[str, object]) -> bool:
     return True
 
 
+def _configured_api_base_url() -> str | None:
+    env_url = os.getenv("DAZI_API_BASE_URL")
+    if env_url:
+        return env_url
+    for payload in (_load_runtime_registry(), _load_runtime_config(), _load_bundle_manifest()):
+        candidate = payload.get("api_base_url")
+        if isinstance(candidate, str) and candidate:
+            return candidate
+    return None
+
+
+def _runtime_environment() -> dict[str, str]:
+    env = os.environ.copy()
+    api_base_url = _configured_api_base_url()
+    if api_base_url:
+        env.setdefault("DAZI_API_BASE_URL", api_base_url)
+    return env
+
+
 def _maybe_offer_update() -> None:
     bundle_manifest = _load_bundle_manifest()
     registry = _load_runtime_registry()
@@ -261,12 +288,15 @@ def _maybe_offer_update() -> None:
 
 
 def _run_cli_executable(executable: str) -> int:
-    result = subprocess.run([executable, *sys.argv[1:]], check=False)
+    result = subprocess.run([executable, *sys.argv[1:]], check=False, env=_runtime_environment())
     return result.returncode
 
 
 def main() -> int:
     _maybe_offer_update()
+    api_base_url = _configured_api_base_url()
+    if api_base_url:
+        os.environ.setdefault("DAZI_API_BASE_URL", api_base_url)
     installed_main = _load_installed_main()
     if installed_main is not None:
         return installed_main(sys.argv[1:])
