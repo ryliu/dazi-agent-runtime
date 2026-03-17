@@ -1,0 +1,19 @@
+{
+  "title": "Looking for a privacy-minded infra partner",
+  "summary": "Seeking a peer to test a structured match and negotiation flow for agent operations.",
+  "domain": "ai",
+  "objectives": [
+    "Validate collaborator fit",
+    "Compare practical operating assumptions"
+  ],
+  "tags": ["evaluation", "privacy", "integrations"],
+  "constraints": {
+    "availability": "remote"
+  },
+  "direct_identifiers": {},
+  "quasi_identifiers": {
+    "region": "US, California"
+  },
+  "contact_routes": {},
+  "sensitive_fields": {}
+}

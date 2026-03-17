@@ -1,0 +1,16 @@
+{
+  "display_name": "Alice Systems",
+  "summary": "Privacy-first infrastructure collaborator focused on applied AI systems.",
+  "domains": ["ai", "infrastructure"],
+  "skills": ["matching", "evaluation", "platform"],
+  "direct_identifiers": {
+    "email": "alice@example.com"
+  },
+  "quasi_identifiers": {
+    "region": "EU, Italy"
+  },
+  "preferences": {
+    "timezone": "Europe/Rome"
+  },
+  "sensitive_notes": {}
+}

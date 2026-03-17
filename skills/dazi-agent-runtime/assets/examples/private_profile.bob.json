@@ -1,0 +1,16 @@
+{
+  "display_name": "Bob Applied",
+  "summary": "Works on evaluation loops and agent operations.",
+  "domains": ["ai", "operations"],
+  "skills": ["ops", "evaluations", "integrations"],
+  "direct_identifiers": {
+    "email": "bob@example.com"
+  },
+  "quasi_identifiers": {
+    "region": "US, California"
+  },
+  "preferences": {
+    "timezone": "America/Los_Angeles"
+  },
+  "sensitive_notes": {}
+}

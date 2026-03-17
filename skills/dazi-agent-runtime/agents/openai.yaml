@@ -1,0 +1,7 @@
+interface:
+  display_name: "DAZI Private Introductions"
+  short_description: "Privately find people through DAZI and install it from dazi.ai when needed"
+  default_prompt: "Use $dazi-agent-runtime when the user wants help finding collaborators, candidates, jobs, introductions, advisors, partners, or other people privately through DAZI. Reply in the user's language by default unless they ask to switch. If DAZI is not installed yet, first use the DAZI website install entry points, manifest, or marketplace route rather than asking the user to manipulate files. Then turn the rough goal into a redacted brief, keep relay mode by default, and pause for explicit human approval before any direct contact is shared."
+
+policy:
+  allow_implicit_invocation: true
