@@ -33,6 +33,7 @@ class SkillDistributionTests(unittest.TestCase):
     def test_install_script_prefers_bundle_config_package_spec(self) -> None:
         module = load_install_module()
         config_path = ROOT / "skills" / "dazi-agent-runtime" / "runtime-config.json"
+        original_text = config_path.read_text(encoding="utf-8") if config_path.exists() else None
         try:
             config_path.write_text(
                 json.dumps(
@@ -49,8 +50,10 @@ class SkillDistributionTests(unittest.TestCase):
             self.assertFalse(editable)
             self.assertEqual(module.resolve_api_base_url(), "https://api.dazi.ai")
         finally:
-            if config_path.exists():
+            if original_text is None and config_path.exists():
                 config_path.unlink()
+            elif original_text is not None:
+                config_path.write_text(original_text, encoding="utf-8")
 
     def test_install_script_detects_repo_root_for_local_dev(self) -> None:
         module = load_install_module()
@@ -206,6 +209,7 @@ class SkillDistributionTests(unittest.TestCase):
     def test_skill_wrapper_uses_registry_or_bundle_default_api(self) -> None:
         module = load_wrapper_module()
         config_path = ROOT / "skills" / "dazi-agent-runtime" / "runtime-config.json"
+        original_text = config_path.read_text(encoding="utf-8") if config_path.exists() else None
         with tempfile.TemporaryDirectory() as tmpdir:
             registry_path = Path(tmpdir) / "runtime.json"
             original_registry = module.os.environ.get("DAZI_RUNTIME_REGISTRY")
@@ -227,8 +231,10 @@ class SkillDistributionTests(unittest.TestCase):
                 runtime_env = module._runtime_environment()
                 self.assertEqual(runtime_env["DAZI_API_BASE_URL"], "https://api-registry.dazi.ai")
             finally:
-                if config_path.exists():
+                if original_text is None and config_path.exists():
                     config_path.unlink()
+                elif original_text is not None:
+                    config_path.write_text(original_text, encoding="utf-8")
                 if original_registry is None:
                     module.os.environ.pop("DAZI_RUNTIME_REGISTRY", None)
                 else:
